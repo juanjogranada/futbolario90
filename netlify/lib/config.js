@@ -55,6 +55,14 @@ function intFromEnv(env, name, fallback, { min = 0, max = Number.MAX_SAFE_INTEGE
   return Math.min(n, max);
 }
 
+function parsePlanSeasons(raw) {
+  const match = /^\s*(\d{4})\s*-\s*(\d{4})\s*$/.exec(String(raw || ''));
+  if (!match) return null;
+  const from = Number(match[1]);
+  const to = Number(match[2]);
+  return from <= to ? { from, to } : null;
+}
+
 function normalizeBaseUrl(raw) {
   let value = String(raw || 'v3.football.api-sports.io').trim();
   if (!/^https?:\/\//i.test(value)) value = `https://${value}`;
@@ -101,6 +109,8 @@ export function loadConfig(env = process.env) {
     liveTtl: intFromEnv(env, 'LIVE_CACHE_TTL', TTL.live, { min: 60, max: DAY }),
     liveEmptyTtl: intFromEnv(env, 'LIVE_EMPTY_CACHE_TTL', TTL.liveEmpty, { min: 60, max: DAY }),
     adminToken: (env.ADMIN_TOKEN || '').trim(),
+    // Opcional: temporadas del plan, p. ej. "2022-2024". Si no se indica, se aprenden solas.
+    planSeasons: parsePlanSeasons(env.PLAN_SEASONS),
     alertThresholds: [50, 65, 75],
     requestTimeoutMs: 8000,
     lockTtlSeconds: 20,

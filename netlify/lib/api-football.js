@@ -24,9 +24,13 @@ export function classifyProviderErrors(errors) {
     return new ProviderError('auth', 'La clave de API-Football no es válida o no está activa.', { errorTtl: ERROR_TTL.auth });
   }
   if (keys.includes('plan') || text.includes('free plan') || text.includes('do not have access')) {
-    return new ProviderError('plan_restricted', 'Esta temporada o competición no está incluida en el plan gratuito de API-Football.', {
+    const error = new ProviderError('plan_restricted', 'Esta temporada o competición no está incluida en el plan gratuito de API-Football.', {
       errorTtl: ERROR_TTL.plan,
     });
+    // Solo se extraen los años del mensaje (p. ej. "try from 2022 to 2024"), nunca el texto.
+    const years = (text.match(/\b(19|20)\d{2}\b/g) || []).map(Number);
+    if (years.length >= 2) error.planRange = { from: Math.min(...years), to: Math.max(...years) };
+    return error;
   }
   if (keys.includes('requests') || text.includes('request limit')) {
     return new ProviderError('provider_quota', 'API-Football indica que se ha agotado la cuota diaria de la cuenta.', {

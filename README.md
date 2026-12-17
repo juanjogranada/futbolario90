@@ -1,4 +1,4 @@
-# FÚTBOL REST
+# Futbolario 90
 
 Portal de fútbol en español (directo, resultados, calendario, clasificaciones, goleadores, partidos, equipos y jugadores) pensado para funcionar dentro de **Netlify Free** y **API-Football Free**.
 
@@ -60,6 +60,9 @@ En **Project configuration → Environment variables**, añade:
 | `LIVE_EMPTY_CACHE_TTL` | `1800` | Segundos de caché del directo cuando no hay partidos. |
 | `ADMIN_TOKEN` | cadena aleatoria de 32 caracteres o más | Protege el panel de consumo. |
 | `PROVIDER_DAILY_LIMIT` | `100` | Opcional: límite real de tu plan. Tope absoluto de 100. |
+| `PLAN_SEASONS` | p. ej. `2022-2024` | Opcional: temporadas que incluye tu plan. Si no se indica, la web las aprende sola de las respuestas de API-Football. |
+
+> **Temporadas del plan gratuito.** Comprobado en diciembre de 2026: el plan gratuito **no incluye la temporada actual**. La 2024 funciona; la 2025 y la 2026 no. Por eso Clasificaciones, Calendario y Goleadores solo ofrecen temporadas incluidas en el plan y avisan de ello. El directo, los partidos por fecha y el detalle de partido **sí** muestran datos actuales.
 
 Para generar un `ADMIN_TOKEN` en PowerShell:
 
@@ -102,6 +105,7 @@ El panel es de solo lectura: no permite cambiar ni ampliar la cuota.
 ## 9. Cambiar los límites
 
 - Límites de llamadas: variables `MAX_DAILY_REQUESTS`, `MAX_REQUESTS_PER_MINUTE` y `MAX_LIVE_DAILY_REQUESTS`. Después hay que volver a desplegar.
+- Temporadas del plan: se aprenden solas. Si cambias de plan o quieres fijarlas, define `PLAN_SEASONS` (por ejemplo `2022-2024`) y vuelve a desplegar. Lo aprendido se guarda en Blobs, en `football-control` → `plan/seasons`. Si cambias a un plan de pago, borra esa entrada para que se vuelva a aprender.
 - Tiempos de caché: todos están en `netlify/lib/config.js`, en el objeto `TTL`.
 - Competiciones: en `netlify/lib/competitions.js`. Cada competición se verifica contra `/leagues` de API-Football; si su id no existe allí, no se muestra.
 
@@ -135,7 +139,7 @@ netlify dev              # web + Functions + Blobs en local
 
 Para usar `netlify dev` con datos reales, crea un archivo `.env` (está en `.gitignore`) con `API_FOOTBALL_KEY=...`. Ten en cuenta que gasta cuota real.
 
-Las pruebas automáticas (`tests/`) cubren: uso de la caché, dos visitantes simultáneos, contador compartido, límite diario y por minuto, reinicio UTC, reservas concurrentes, directo agrupado, datos antiguos cuando falla el proveedor, ninguna llamada si falla el control, lista blanca, protección del panel, zona horaria Europe/Madrid y ausencia de claves en `public/`.
+Las pruebas automáticas (`tests/`) cubren: uso de la caché, dos visitantes simultáneos, contador compartido, límite diario y por minuto, reinicio UTC, reservas concurrentes, directo agrupado, datos antiguos cuando falla el proveedor, ninguna llamada si falla el control, lista blanca, protección del panel, zona horaria Europe/Madrid, ausencia de claves en `public/` y temporadas del plan (aprendizaje, bloqueo sin llamadas y `PLAN_SEASONS`).
 
 ## Estructura
 
@@ -147,7 +151,7 @@ public/                 Web estática (lo único que se publica)
   assets/js/            app.js, api.js, navigation.js, components.js, format.js, admin.js
   assets/images/logo.jpg
 netlify/functions/      football.js, live.js, usage.js, health.js
-netlify/lib/            config, competitions, operations, data-service, cache, quota, locks, stores, api-football, responses, runtime
+netlify/lib/            config, competitions, operations, plan, data-service, cache, quota, locks, stores, api-football, responses, runtime
 tests/                  Pruebas con node:test y almacenes simulados
 docs/                   Arquitectura y costes
 ```

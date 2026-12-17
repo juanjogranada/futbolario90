@@ -1,4 +1,4 @@
-// FÚTBOL REST: vistas de la web.
+// Futbolario 90: vistas de la web.
 
 import { api } from './api.js';
 import {
@@ -106,7 +106,7 @@ function competitionFilters(catalog, { comp, season }, { withSeason = true, idPr
   const group = comp?.group || groups[0]?.key;
   const compsInGroup = catalog.competitions.filter((c) => c.group === group);
 
-  return h(
+  const form = h(
     'form',
     { class: 'filters', 'aria-label': 'Filtros', onsubmit: (e) => e.preventDefault() },
     selectField({
@@ -136,11 +136,40 @@ function competitionFilters(catalog, { comp, season }, { withSeason = true, idPr
         })
       : null,
   );
+
+  const frag = document.createDocumentFragment();
+  frag.append(form);
+  const note = planNotice(catalog, comp);
+  if (note) frag.append(note);
+  return frag;
+}
+
+/** Aviso cuando el plan gratuito no incluye todas las temporadas de la competición. */
+function planNotice(catalog, comp) {
+  if (!comp?.restricted) return null;
+  const range = catalog.plan?.seasons || {};
+  const span = range.from && range.to ? ` (temporadas ${range.from} a ${range.to})` : '';
+  if (!comp.seasons.length) {
+    return notice('warn', 'Competición no incluida en el plan gratuito', `El plan gratuito de API-Football no incluye ninguna temporada de ${comp.name}${span}. Sus partidos actuales sí aparecen en «En directo» y en «Resultados» por fecha.`);
+  }
+  if (comp.seasons.includes(comp.latestSeason)) return null; // solo faltan temporadas antiguas
+  return notice(
+    'info',
+    'Solo temporadas incluidas en el plan gratuito',
+    `El plan gratuito de API-Football no incluye la temporada actual${span}. Los partidos de hoy y los resultados recientes están en «En directo» y en «Resultados» por fecha.`,
+  );
+}
+
+/** Muestra un aviso en lugar de consultar si la competición no tiene temporadas disponibles. */
+function withoutSeason(box, sel) {
+  if (sel.season) return false;
+  box.replaceChildren(empty(`No hay temporadas disponibles de ${sel.comp?.name || 'esta competición'} en el plan contratado.`));
+  return true;
 }
 
 function seasonLabel(year, comp) {
-  // Ligas y copas de clubes: 2025 = 2025/26. Torneos de selecciones: año del torneo.
-  return comp?.group === 'int' && comp.id !== 15 && comp.id !== 5 ? String(year) : `${year}/${String(year + 1).slice(2)}`;
+  // Ligas y copas de clubes: 2025 = 2025/26. Torneos de un solo año (selecciones, Mundial de Clubes): el año.
+  return comp?.group === 'int' && comp.id !== 5 ? String(year) : `${year}/${String(year + 1).slice(2)}`;
 }
 
 function catalogError(res) {
@@ -227,7 +256,7 @@ async function viewHome(token) {
   if (featured && standingsRes) {
     const table = standingsRes.ok ? standingsRes.data?.[0]?.league?.standings?.[0] || [] : [];
     fill(tableBox, [
-      ...sectionHead(`Clasificación destacada · ${featured.name}`, standingsRes),
+      ...sectionHead(`Clasificación destacada · ${featured.name} ${seasonLabel(featured.currentSeason, featured)}`, standingsRes),
       table.length
         ? [
             standingsTable(table.slice(0, 6), `${featured.name}: seis primeros`),
@@ -342,6 +371,7 @@ async function viewResults(token, route) {
     page.append(competitionFilters(catalog, sel));
     const box = h('div', {}, loading());
     page.append(box);
+    if (withoutSeason(box, sel)) return;
     const res = await api.seasonFixtures(sel.comp.id, sel.season);
     if (token !== renderToken) return;
     const finished = res.ok ? sortByDate(res.data.filter((f) => FINISHED_STATUSES.has(f.fixture.status.short)), -1) : [];
@@ -458,6 +488,7 @@ async function viewCalendar(token, route) {
 
   const box = h('div', {}, loading());
   page.append(box);
+  if (withoutSeason(box, sel)) return;
   const res = await api.seasonFixtures(sel.comp.id, sel.season);
   if (token !== renderToken) return;
 
@@ -565,6 +596,7 @@ async function viewStandings(token, route) {
 
   const box = h('div', {}, loading());
   page.append(box);
+  if (withoutSeason(box, sel)) return;
   const res = await api.standings(sel.comp.id, sel.season);
   if (token !== renderToken) return;
 
@@ -603,6 +635,7 @@ async function viewScorers(token, route) {
 
   const box = h('div', {}, loading());
   page.append(box);
+  if (withoutSeason(box, sel)) return;
   const res = await api.topScorers(sel.comp.id, sel.season);
   if (token !== renderToken) return;
 
@@ -912,9 +945,12 @@ async function viewTeam(token, route) {
 async function viewPlayer(token, route) {
   const id = route.param;
   const catalog = catalogData(await loadCatalog());
-  const latest = Math.max(...catalog.competitions.map((c) => c.currentSeason || 0), 0) || new Date().getFullYear();
+  const plan = catalog.plan?.seasons || {};
+  const latest = plan.to || Math.max(...catalog.competitions.map((c) => c.currentSeason || 0), 0) || new Date().getFullYear();
+  const earliest = plan.from || latest - 4;
   let season = Number(route.query.get('temporada')) || latest;
-  if (season < 2000 || season > latest + 1) season = latest;
+  // Fuera del plan (p. ej. enlace desde un partido de la temporada actual): última temporada disponible.
+  if (season < earliest || season > latest) season = latest;
 
   const page = h('div', {}, loading());
   show(page, token);
@@ -922,7 +958,7 @@ async function viewPlayer(token, route) {
   if (token !== renderToken) return;
 
   const item = res.ok ? res.data?.[0] : null;
-  const seasons = Array.from({ length: 5 }, (_, i) => latest - i);
+  const seasons = Array.from({ length: Math.min(5, latest - earliest + 1) }, (_, i) => latest - i);
   const seasonPicker = h(
     'form',
     { class: 'filters', onsubmit: (e) => e.preventDefault() },
@@ -1060,7 +1096,7 @@ async function router() {
   const route = parseRoute();
   const view = VIEWS[route.name];
   markActive(route.name);
-  document.title = `${TITLES[route.name] || 'Página no encontrada'} · FÚTBOL REST`;
+  document.title = `${TITLES[route.name] || 'Página no encontrada'} · Futbolario 90`;
   app.setAttribute('aria-busy', 'true');
 
   if ((route.name === 'partido' || route.name === 'equipo' || route.name === 'jugador') && !/^\d{1,9}$/.test(route.param)) {

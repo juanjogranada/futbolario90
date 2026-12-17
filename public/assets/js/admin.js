@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { h, notice } from './components.js';
 import { formatDateTime, timeAgo } from './format.js';
 
-const KEY = 'futbolrest-admin-token';
+const KEY = 'futbolario90-admin-token';
 const panel = document.getElementById('panel');
 const form = document.getElementById('login');
 const input = document.getElementById('token');

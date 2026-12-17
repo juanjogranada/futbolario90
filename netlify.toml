@@ -1,4 +1,4 @@
-# FÚTBOL REST: configuración de Netlify
+# Futbolario 90: configuración de Netlify
 #
 # - La web es estática (carpeta public/): no consume Functions.
 # - Las Functions viven en netlify/functions y comparten código de netlify/lib.

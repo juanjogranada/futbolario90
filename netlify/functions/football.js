@@ -5,6 +5,9 @@ import { getData } from '../lib/data-service.js';
 import { buildRequest, ALLOWED_PARAMS, ValidationError } from '../lib/operations.js';
 import { dataResponse, errorResponse, methodNotAllowed } from '../lib/responses.js';
 import { createDeps } from '../lib/runtime.js';
+import { readPlanSeasons, isSeasonAllowed, applyPlanToCatalog } from '../lib/plan.js';
+
+const PLAN_MESSAGE = 'Esta temporada no está incluida en el plan gratuito de API-Football.';
 
 export async function handleFootball(req, deps) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return methodNotAllowed(['GET', 'HEAD']);
@@ -31,7 +34,24 @@ export async function handleFootball(req, deps) {
   }
 
   try {
+    // Temporadas que ya se sabe que el plan no incluye: se responde sin gastar llamadas.
+    const plan = await readPlanSeasons(deps.controlStore, deps.config);
+    const season = request.params?.season;
+    if (season && !isSeasonAllowed(season, plan)) {
+      return dataResponse(
+        {
+          ok: false,
+          status: 422,
+          data: null,
+          error: { code: 'plan_restricted', message: PLAN_MESSAGE },
+          meta: { source: 'none', stale: false, updatedAt: null, expiresAt: null, notice: PLAN_MESSAGE, code: 'plan_restricted' },
+        },
+        { nowMs: deps.now().getTime() },
+      );
+    }
+
     const result = await getData(request, deps);
+    if (op === 'competitions' && result.ok) result.data = applyPlanToCatalog(result.data, plan);
     return dataResponse(result, { nowMs: deps.now().getTime() });
   } catch {
     console.error('Error interno en football', op);

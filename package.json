@@ -1,8 +1,8 @@
 {
-  "name": "futbol-rest",
+  "name": "futbolario90",
   "version": "1.0.0",
   "private": true,
-  "description": "FÚTBOL REST: portal de fútbol en español sobre Netlify Free y API-Football Free con caché compartida y cuota controlada.",
+  "description": "Futbolario 90: portal de fútbol en español sobre Netlify Free y API-Football Free con caché compartida y cuota controlada.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

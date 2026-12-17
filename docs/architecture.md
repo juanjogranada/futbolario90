@@ -1,4 +1,4 @@
-# Arquitectura de FÚTBOL REST
+# Arquitectura de Futbolario 90
 
 ```text
 VISITANTE
@@ -74,6 +74,16 @@ Los TTL están en `netlify/lib/config.js`:
 | Directo sin partidos | 30 min |
 
 Errores guardados: 2 min por defecto, 1 min si es un límite de ritmo, 1 h si la clave no es válida o se agotó la cuota del proveedor, y **24 h si la temporada no está incluida en el plan gratuito**.
+
+## Temporadas incluidas en el plan
+
+El plan gratuito de API-Football no da acceso a todas las temporadas: la actual queda fuera. `netlify/lib/plan.js` aprende el rango a partir de las respuestas reales y lo guarda en `plan/seasons`:
+
+- Si el mensaje de error del proveedor indica años («from 2022 to 2024»), se guarda ese rango. Solo se extraen los números, nunca el texto.
+- Si no, se recuerda la temporada más alta que funcionó y la más baja rechazada.
+- `PLAN_SEASONS=2022-2024` fija el rango a mano.
+
+Con ese dato, `/api/football` responde 422 a las temporadas no incluidas **sin llamar al proveedor**. El catálogo solo ofrece temporadas permitidas, y la temporada por defecto pasa a ser la más reciente disponible.
 
 ## Ahorro de llamadas
 

@@ -6,6 +6,7 @@ import { reserveApiRequest, recordProviderCall } from './quota.js';
 import { acquireCacheLock, releaseCacheLock } from './locks.js';
 import { ControlStoreError } from './stores.js';
 import { ProviderError } from './api-football.js';
+import { recordSeasonResult } from './plan.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -92,6 +93,9 @@ export async function getData(req, deps) {
 
   // Error reciente del proveedor para esta misma consulta: no repetirla todavía.
   if (hasRecentError(entry, now().getTime())) {
+    if (entry.error.code === 'plan_restricted' && req.params?.season) {
+      await recordSeasonResult(controlStore, req.params.season, { allowed: false, now });
+    }
     return failure(entry.error.code, entry.error.message, entry);
   }
 
@@ -174,6 +178,7 @@ export async function getData(req, deps) {
         console.warn('No se pudo guardar en caché', req.op);
       }
       await recordProviderCall(controlStore, { op: req.op, ok: true, ms: Date.now() - started, providerRemaining }, { now });
+      if (req.params?.season) await recordSeasonResult(controlStore, req.params.season, { allowed: true, now });
       return fromEntry(fresh, 'provider');
     } catch (error) {
       const providerError = error instanceof ProviderError
@@ -184,6 +189,9 @@ export async function getData(req, deps) {
         { op: req.op, ok: false, code: providerError.code, ms: Date.now() - started, providerRemaining: providerError.providerRemaining },
         { now },
       );
+      if (providerError.code === 'plan_restricted' && req.params?.season) {
+        await recordSeasonResult(controlStore, req.params.season, { allowed: false, range: providerError.planRange || null, now });
+      }
       // Recordar el error un tiempo corto, conservando los últimos datos válidos.
       const at = now();
       const errored = {
