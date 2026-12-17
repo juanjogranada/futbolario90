@@ -1,0 +1,18 @@
+# Dependencias y artefactos locales
+node_modules/
+.netlify/
+coverage/
+
+# Variables de entorno locales: NUNCA subir claves
+.env
+.env.*
+
+# Documento de instrucciones original: contiene una API Key real
+prompt-futbol-rest-netlify-gratis.md
+
+# Imagen original del logo (la copia publicada está en public/assets/images/logo.jpg)
+PHOTO-*.jpg
+
+# Sistema
+.DS_Store
+Thumbs.db

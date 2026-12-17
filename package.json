@@ -1,0 +1,17 @@
+{
+  "name": "futbol-rest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FÚTBOL REST: portal de fútbol en español sobre Netlify Free y API-Football Free con caché compartida y cuota controlada.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "netlify dev",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FÚTBOL REST · Resultados, directo y clasificaciones</title>
+  <meta name="description" content="FÚTBOL REST: partidos en directo, resultados, calendario, clasificaciones y goleadores de las principales competiciones, en español.">
+  <meta name="theme-color" content="#07090d">
+  <link rel="icon" href="/assets/images/logo.jpg" type="image/jpeg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script type="module" src="/assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/" aria-label="FÚTBOL REST, ir al inicio">
+        <img src="/assets/images/logo.jpg" alt="" width="48" height="48">
+        <span class="brand-text">FÚTBOL <span class="brand-accent">REST</span></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">Menú</button>
+      <nav class="main-nav" id="menu-principal" aria-label="Principal">
+        <ul>
+          <li><a href="#/" data-route="inicio">Inicio</a></li>
+          <li><a href="#/directo" data-route="directo">En directo</a></li>
+          <li><a href="#/resultados" data-route="resultados">Resultados</a></li>
+          <li><a href="#/calendario" data-route="calendario">Calendario</a></li>
+          <li><a href="#/clasificaciones" data-route="clasificaciones">Clasificaciones</a></li>
+          <li><a href="#/goleadores" data-route="goleadores">Goleadores</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <noscript>
+      <div class="notice notice-warn"><div><strong>JavaScript desactivado</strong>Activa JavaScript para ver los datos de los partidos.</div></div>
+    </noscript>
+    <div id="app" aria-busy="true">
+      <p class="loading">Cargando…</p>
+    </div>
+  </main>
+
+  <div id="anuncio" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <p>FÚTBOL REST · Datos proporcionados por API-Football. Horarios en hora peninsular española (Europe/Madrid).</p>
+    <p>Los datos se guardan en caché para respetar los límites gratuitos: pueden tardar unos minutos en actualizarse.</p>
+  </footer>
+</body>
+</html>

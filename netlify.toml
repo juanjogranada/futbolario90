@@ -1,0 +1,42 @@
+# FÚTBOL REST: configuración de Netlify
+#
+# - La web es estática (carpeta public/): no consume Functions.
+# - Las Functions viven en netlify/functions y comparten código de netlify/lib.
+# - No hay paso de compilación: cada despliegue de producción cuesta créditos
+#   (15 por despliegue en el plan Free), así que despliega solo cuando haga falta.
+
+[build]
+  publish = "public"
+  command = "echo 'Sitio estatico: sin paso de compilacion'"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Cabeceras de seguridad para toda la web
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://media.api-sports.io; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Strict-Transport-Security = "max-age=31536000"
+    Cross-Origin-Opener-Policy = "same-origin"
+
+# Recursos estáticos: caché moderada en el navegador
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+# El panel de consumo no debe indexarse ni guardarse en caché
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
